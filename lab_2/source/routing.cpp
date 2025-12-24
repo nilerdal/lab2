@@ -3,7 +3,14 @@
 #include <omp.h>
 
 [[nodiscard]] double calculate_path_length(std::vector<Node*> const &path){
-    return 0.0;
+     double sum = 0.0;
+    if (path.size() <= 1) {
+        return sum;
+    }
+    for (std::size_t i = 1; i < path.size(); ++i) {
+        sum += euclidean_distance(path[i - 1], path[i]);
+    }
+    return sum;
 }
 
 

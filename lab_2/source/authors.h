@@ -1,14 +1,14 @@
 #pragma once
 
-#define AUTHORS_TWO_A "Lukas Rothenberger"
-#define AUTHORS_TWO_B ""
+#define AUTHORS_TWO_A "Nil Erdal"
+#define AUTHORS_TWO_B "Nil Erdal"
 
-#define AUTHORS_THREE_B ""
-#define AUTHORS_THREE_C ""
+#define AUTHORS_THREE_B "Nil Erdal"
+#define AUTHORS_THREE_C "Nil Erdal"
 #define AUTHORS_THREE_D ""
-#define AUTHORS_THREE_E ""
+#define AUTHORS_THREE_E "Nil Erdal"
 #define AUTHORS_THREE_F ""
-#define AUTHORS_THREE_G ""
+#define AUTHORS_THREE_G "Nil Erdal"
 
 #define AUTHORS_FOUR_A ""
 #define AUTHORS_FOUR_B ""
