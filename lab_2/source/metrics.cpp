@@ -28,5 +28,13 @@
 }
 
 [[nodiscard]] double openmp_get_total_edge_length(const std::vector<Node*>& nodes){
-    return 0.0;
+    double sum = 0.0;
+    #pragma omp parallel for reduction(+:total)
+    for (std::size_t i = 0; i < nodes.size(); ++i) {
+        const Node* node = nodes[i];
+        for (const Node* neighbor : node->out_edges) {
+            sum += euclidean_distance(node, neighbor);
+        }
+    }
+    return sum;
 }
