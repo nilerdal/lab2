@@ -20,8 +20,8 @@
 [[nodiscard]] double get_total_edge_length(const std::vector<Node*>& nodes){
     double sum = 0.0;
     for(const Node* node : nodes){
-        for(const Node* out : node->get_out_edges()) {
-            sum += euclidean_distance(node, out);
+        for(auto edge : node->out_edges){
+            sum += euclidean_distance(node, edge);
         }
     }
 }

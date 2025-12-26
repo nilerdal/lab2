@@ -6,7 +6,7 @@
     std::vector<Node*> vicinity_nodes;
     for (Node* node : nodes) {
         double dist = euclidean_distance(
-            node->position.x, node->position.y,
+            node->x_pos, node->y_pos,
             center_pos_x, center_pos_y
         );
 
