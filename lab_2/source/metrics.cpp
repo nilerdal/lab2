@@ -23,7 +23,8 @@
         for(auto edge : node->out_edges){
             sum += euclidean_distance(node, edge);
         }
-    }
+    } 
+    return sum;
 }
 
 [[nodiscard]] double openmp_get_total_edge_length(const std::vector<Node*>& nodes){
