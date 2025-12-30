@@ -29,7 +29,7 @@
 
 [[nodiscard]] double openmp_get_total_edge_length(const std::vector<Node*>& nodes){
     double sum = 0.0;
-    #pragma omp parallel for reduction(+:total)
+    #pragma omp parallel for reduction(+:sum)
     for (std::size_t i = 0; i < nodes.size(); ++i) {
         const Node* node = nodes[i];
         for (const Node* neighbor : node->out_edges) {
