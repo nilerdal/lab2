@@ -81,5 +81,49 @@ void delete_nodes(DiGraph& D, std::vector<std::int32_t> const &nodes){
 }
 
 void delete_nodes_parallel(DiGraph& D, std::vector<std::int32_t> const &nodes){
-    
+    std::unordered_set<std::int32_t> to_delete(nodes.begin(), nodes.end());
+
+    auto all_nodes = D.get_all_nodes();
+
+    for (std::size_t i = 0; i < all_nodes.size(); ++i) {
+        Node* n = all_nodes[i];
+        const std::int32_t nid = n->id;
+
+        omp_set_lock(&n->lck);
+        auto& out = n->out_edges;
+        for (auto it = out.begin(); it != out.end(); ) {
+            if (to_delete.count(*it)) {
+                it = out.erase(it);
+            } else {
+                ++it;
+            }
+        }
+
+        omp_unset_lock(&n->lck);
+        omp_set_lock(&n->lck);
+        auto& in = n->in_edges;
+        for (auto it = in.begin(); it != in.end(); ) {
+            if (to_delete.count(*it)) {
+                it = in.erase(it);
+            } else {
+                ++it;
+            }
+        }
+        omp_unset_lock(&n->lck);
+    }
+    for (std::size_t i = 0; i < nodes.size(); ++i) {
+        const std::int32_t nid = nodes[i];
+
+        Node* n = D.get_node(nid);
+        omp_set_lock(&n->lck);
+        omp_unset_lock(&n->lck);
+
+        delete n;
+
+    }
+    omp_set_lock(&D.lck);
+    for (std::int32_t nid : nodes) {
+        D.node_map.erase(nid);
+    }
+    omp_unset_lock(&D.lck);
 }
