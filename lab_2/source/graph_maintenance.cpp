@@ -18,7 +18,37 @@ void register_edges(DiGraph& D, std::vector<std::pair<std::int32_t, std::int32_t
 }
 
 void register_edges_parallel(DiGraph& D, std::vector<std::pair<std::int32_t, std::int32_t>> const &edges){
-    
+
+    for (std::size_t i = 0; i < edges.size(); ++i) {
+        const std::int32_t bir = edges[i].first;
+        const std::int32_t iki = edges[i].second;
+
+        if (edge_id == edge_pos) {
+            auto node = D.get_node(bir);
+
+            omp_set_lock(&node.lck);
+            node.out_edges.push_back(iki);
+            node.in_edges.push_back(bir);
+            omp_unset_lock(&node.lck);
+        } else {
+
+            const std::int32_t first  = std::min(bir, iki);
+            const std::int32_t second = std::max(bir, iki);
+
+            auto& node_first  = D.get_node(first);
+            auto& node_second = D.get_node(second);
+
+            omp_set_lock(&node_first.lck);
+            omp_set_lock(&node_second.lck);
+
+            D.get_node(u).out_edges.push_back(iki);
+            D.get_node(v).in_edges.push_back(bir);
+
+            omp_unset_lock(&node_second.lck);
+            omp_unset_lock(&node_first.lck);
+
+        }
+    }
 }
 
 void delete_nodes(DiGraph& D, std::vector<std::int32_t> const &nodes){
