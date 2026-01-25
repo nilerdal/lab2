@@ -85,6 +85,8 @@ void delete_nodes_parallel(DiGraph& D, std::vector<std::int32_t> const &nodes){
 
     std::unordered_set<std::int32_t> to_delete(nodes.begin(), nodes.end());
 
+
+
     auto all_nodes = D.get_all_nodes();
 
     for (std::size_t i = 0; i < all_nodes.size(); ++i) {
