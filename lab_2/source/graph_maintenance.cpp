@@ -18,38 +18,40 @@ void register_edges(DiGraph& D, std::vector<std::pair<std::int32_t, std::int32_t
 }
 
 void register_edges_parallel(DiGraph& D, std::vector<std::pair<std::int32_t, std::int32_t>> const &edges){
+    #pragma omp parallel for schedule(static)
+        for (size_t i = 0; i < edges.size(); ++i) {
 
-    for (std::size_t i = 0; i < edges.size(); ++i) {
-        const std::int32_t bir = edges[i].first;
-        const std::int32_t iki = edges[i].second;
+            auto [src_id, tgt_id] = edges[i];
 
-        Node& src_node = D.get_node(src_id);
-        Node& dst_node = D.get_node(dst_id);
+            Node* src = D.get_node_by_id(src_id);
+            Node* tgt = D.get_node_by_id(tgt_id);
+            if (src == tgt) {
+                omp_set_lock(&src->lck);
+                src->add_out_edge(tgt);
+                src->add_in_edge(src); // self-loop
+                omp_unset_lock(&src->lck);
+            }
+            else if (src->get_id() < tgt->get_id()) {
+                omp_set_lock(&src->lck);
+                omp_set_lock(&tgt->lck);
 
+                src->add_out_edge(tgt);
+                tgt->add_in_edge(src);
 
-        if (src_id == dst_id) {
+                omp_unset_lock(&tgt->lck);
+                omp_unset_lock(&src->lck);
+            }
+            else {
+                omp_set_lock(&tgt->lck);
+                omp_set_lock(&src->lck);
 
-            omp_set_lock(&src_node.lck);
-            src_node.out_edges.push_back(&src_node);
-            src_node.in_edges.push_back(&src_node);
-            omp_unset_lock(&src_node.lck);
+                src->add_out_edge(tgt);
+                tgt->add_in_edge(src);
 
-        } else {
-
-            Node* first_node  = (src_id < dst_id) ? &src_node : &dst_node;
-            Node* second_node = (src_id < dst_id) ? &dst_node : &src_node;
-
-            omp_set_lock(&first_node->lck);
-            omp_set_lock(&second_node->lck);
-
-            src_node.out_edges.push_back(&dst_node);
-            dst_node.in_edges.push_back(&src_node);
-
-            omp_unset_lock(&second_node->lck);
-            omp_unset_lock(&first_node->lck);
-
+                omp_unset_lock(&src->lck);
+                omp_unset_lock(&tgt->lck);
+            }
         }
-    }
 }
 
 void delete_nodes(DiGraph& D, std::vector<std::int32_t> const &nodes){
@@ -82,52 +84,5 @@ void delete_nodes(DiGraph& D, std::vector<std::int32_t> const &nodes){
 }
 
 void delete_nodes_parallel(DiGraph& D, std::vector<std::int32_t> const &nodes){
-
-    std::unordered_set<std::int32_t> to_delete(nodes.begin(), nodes.end());
-
-
-
-    auto all_nodes = D.get_all_nodes();
-
-    for (std::size_t i = 0; i < all_nodes.size(); ++i) {
-        Node* n = all_nodes[i];
-        const std::int32_t nid = n->id;
-
-        omp_set_lock(&n->lck);
-        auto& out = n->out_edges;
-        for (auto it = out.begin(); it != out.end(); ) {
-            if (to_delete.count(*it)) {
-                it = out.erase(it);
-            } else {
-                ++it;
-            }
-        }
-
-        omp_unset_lock(&n->lck);
-        omp_set_lock(&n->lck);
-        auto& in = n->in_edges;
-        for (auto it = in.begin(); it != in.end(); ) {
-            if (to_delete.count(*it)) {
-                it = in.erase(it);
-            } else {
-                ++it;
-            }
-        }
-        omp_unset_lock(&n->lck);
-    }
-    for (std::size_t i = 0; i < nodes.size(); ++i) {
-        const std::int32_t nid = nodes[i];
-
-        Node* n = D.get_node(nid);
-        omp_set_lock(&n->lck);
-        omp_unset_lock(&n->lck);
-
-        delete n;
-
-    }
-    omp_set_lock(&D.lck);
-    for (std::int32_t nid : nodes) {
-        D.node_map.erase(nid);
-    }
-    omp_unset_lock(&D.lck);
+    
 }
