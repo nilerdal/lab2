@@ -23,29 +23,30 @@ void register_edges_parallel(DiGraph& D, std::vector<std::pair<std::int32_t, std
         const std::int32_t bir = edges[i].first;
         const std::int32_t iki = edges[i].second;
 
-        if (edge_id == edge_pos) {
-            auto node = D.get_node(bir);
+        Node& src_node = D.get_node(src_id);
+        Node& dst_node = D.get_node(dst_id);
 
-            omp_set_lock(&node.lck);
-            node.out_edges.push_back(iki);
-            node.in_edges.push_back(bir);
-            omp_unset_lock(&node.lck);
+
+        if (src_id == dst_id) {
+
+            omp_set_lock(&src_node.lck);
+            src_node.out_edges.push_back(&src_node);
+            src_node.in_edges.push_back(&src_node);
+            omp_unset_lock(&src_node.lck);
+
         } else {
 
-            const std::int32_t first  = std::min(bir, iki);
-            const std::int32_t second = std::max(bir, iki);
+            Node* first_node  = (src_id < dst_id) ? &src_node : &dst_node;
+            Node* second_node = (src_id < dst_id) ? &dst_node : &src_node;
 
-            auto& node_first  = D.get_node(first);
-            auto& node_second = D.get_node(second);
+            omp_set_lock(&first_node->lck);
+            omp_set_lock(&second_node->lck);
 
-            omp_set_lock(&node_first.lck);
-            omp_set_lock(&node_second.lck);
+            src_node.out_edges.push_back(&dst_node);
+            dst_node.in_edges.push_back(&src_node);
 
-            D.get_node(u).out_edges.push_back(iki);
-            D.get_node(v).in_edges.push_back(bir);
-
-            omp_unset_lock(&node_second.lck);
-            omp_unset_lock(&node_first.lck);
+            omp_unset_lock(&second_node->lck);
+            omp_unset_lock(&first_node->lck);
 
         }
     }
@@ -81,6 +82,7 @@ void delete_nodes(DiGraph& D, std::vector<std::int32_t> const &nodes){
 }
 
 void delete_nodes_parallel(DiGraph& D, std::vector<std::int32_t> const &nodes){
+
     std::unordered_set<std::int32_t> to_delete(nodes.begin(), nodes.end());
 
     auto all_nodes = D.get_all_nodes();
