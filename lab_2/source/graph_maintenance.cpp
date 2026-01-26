@@ -67,6 +67,17 @@ void register_edges_parallel(DiGraph& D, std::vector<std::pair<std::int32_t, std
                 omp_unset_lock(&tgt->lck);
             }
         }
+
+	/*
+	- this function adds edges in parallel.
+	- each node has a lock for its in and out edge lists to avoid data races.
+	- when adding an edge between two nodes, locks are taken in ID order to prevent deadlocks.
+	- self-loops only need one lock.
+	- the outer loop over all edges is parallelized with static scheduling for even work distribution.
+	- performance depends on the graph, which meanss that many edges sharing nodes can cause lock contention, while sparse graphs scale better.
+
+	*/
+
 }
 
 void delete_nodes(DiGraph& D, std::vector<std::int32_t> const &nodes){
@@ -155,4 +166,15 @@ void delete_nodes_parallel(DiGraph& D, std::vector<std::int32_t> const &nodes){
         for (auto node_id : nodes) {
             D.node_map.erase(node_id);
         }
+
+	/*
+
+	- the function deletes nodes in parallel.
+	- each node has a lock to avoid data races when modifying edges.
+	- locks are never held for more than one node at a time, so no deadlocks.
+	- the loop over nodes is parallelized with dynamic scheduling.
+	- nodes are deleted in parallel.
+	- performance depends on the graph. so, dense graphs may slow down due to lock contention, sparse graphs scale better.
+	*/
+
 }
