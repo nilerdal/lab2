@@ -53,8 +53,7 @@ void register_edges_parallel(DiGraph& D, std::vector<std::pair<std::int32_t, std
 				// release locks
                 omp_unset_lock(&tgt->lck);
                 omp_unset_lock(&src->lck);
-            }
-            else {
+            } else {
 				// if src has the larger ID, lock target first to keep the same order
                 omp_set_lock(&tgt->lck);
                 omp_set_lock(&src->lck);
