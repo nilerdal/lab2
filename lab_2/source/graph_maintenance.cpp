@@ -25,29 +25,45 @@ void register_edges_parallel(DiGraph& D, std::vector<std::pair<std::int32_t, std
 
             Node* src = D.get_node_by_id(src_id);
             Node* tgt = D.get_node_by_id(tgt_id);
-            if (src == tgt) {
+
+            // if target and source are the same node
+			if (src == tgt) {
+
+				// only one lock is needed because only this node is modified
                 omp_set_lock(&src->lck);
+				// adding the self-loop as both outgoing and incoming edge
                 src->add_out_edge(tgt);
-                src->add_in_edge(src); // self-loop
+                src->add_in_edge(src);
+
+				// unlock the node again
                 omp_unset_lock(&src->lck);
             }
+			// locks are always acquired in increasing order of node IDs to avoid deadlocks
             else if (src->get_id() < tgt->get_id()) {
+				// lock the node with the smaller ID first
                 omp_set_lock(&src->lck);
+
+				 // then with the larger ID
                 omp_set_lock(&tgt->lck);
 
+				 // register the directed edge
                 src->add_out_edge(tgt);
                 tgt->add_in_edge(src);
 
+				// release locks
                 omp_unset_lock(&tgt->lck);
                 omp_unset_lock(&src->lck);
             }
             else {
+				// if src has the larger ID, lock target first to keep the same order
                 omp_set_lock(&tgt->lck);
                 omp_set_lock(&src->lck);
 
+				// add the edge from source to target
                 src->add_out_edge(tgt);
                 tgt->add_in_edge(src);
 
+				// release locks again
                 omp_unset_lock(&src->lck);
                 omp_unset_lock(&tgt->lck);
             }
