@@ -99,46 +99,59 @@ void delete_nodes(DiGraph& D, std::vector<std::int32_t> const &nodes){
 }
 
 void delete_nodes_parallel(DiGraph& D, std::vector<std::int32_t> const &nodes){
+
+    // remove all edges that are connected to the given nodes and then delete these nodes from the graph
+
+    // collect all node pointers that should be deleted
     std::vector<Node*> nodes_to_delete;
     nodes_to_delete.reserve(nodes.size());
     for (auto node_id : nodes) {
         nodes_to_delete.push_back(D.node_map[node_id]);
     }
 
-
+		// remove all incoming and outgoing edges in parallel
         #pragma omp parallel for schedule(dynamic)
             for (std::size_t i = 0; i < nodes_to_delete.size(); ++i) {
             Node* n = nodes_to_delete[i];
 
-
+			// remove this node from the outgoing edges of all predecessor nodes
             for (Node* in_node : n->get_in_edges()) {
+
+				// lock the neighbor before modifying its edge list
                 omp_set_lock(&in_node->lck);
                 auto &out_edges = in_node->out_edges;
                 out_edges.erase(std::remove(out_edges.begin(), out_edges.end(), n), out_edges.end());
+
+				// unlock the neighbor again
                 omp_unset_lock(&in_node->lck);
             }
 
-
+			// remove this node from the incoming edges of all successor nodes
             for (Node* out_node : n->get_out_edges()) {
+
+				// lock the neighbor
                 omp_set_lock(&out_node->lck);
                 auto &in_edges = out_node->in_edges;
                 in_edges.erase(std::remove(in_edges.begin(), in_edges.end(), n), in_edges.end());
+
+				// unlock the neighbor again
                 omp_unset_lock(&out_node->lck);
             }
 
-
+			// clear the edge lists of the node itself
             omp_set_lock(&n->lck);
             n->in_edges.clear();
             n->out_edges.clear();
             omp_unset_lock(&n->lck);
         }
 
-
+	// delete all node objects
     #pragma omp parallel for schedule(dynamic)
         for (std::size_t i = 0; i < nodes_to_delete.size(); ++i) {
             delete nodes_to_delete[i];
         }
 
+		// remove the nodes from the node map
         for (auto node_id : nodes) {
             D.node_map.erase(node_id);
         }
